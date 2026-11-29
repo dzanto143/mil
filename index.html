@@ -825,13 +825,13 @@ document.addEventListener("DOMContentLoaded", function () {
       toggle.setAttribute('aria-expanded', 'false');
     }));
   </script>
+
 <script>
 const heroImages = [
   { image: "front 4.jpeg" },
   { image: "front 1.jpeg" },
   { image: "front 2.jpeg" },
   { image: "front 3.jpeg" },
-  { image: "front 4.jpeg" },
   { image: "front 5.jpeg" },
   { image: "front 6.jpeg" },
   { image: "front 7.jpeg" },
@@ -840,82 +840,65 @@ const heroImages = [
 
 let heroIndex = 0;
 
-const image = document.getElementById("heroGalleryImage");
-const text = document.getElementById("heroImageText");
+const heroImage = document.getElementById("heroGalleryImage");
+const heroText = document.getElementById("heroImageText");
 
-function updateHero() {
+function changeHeroImage() {
 
-  image.style.opacity = "0";
-  text.style.opacity = "0";
+  if (!heroImage) return;
 
+  /* Start flip-out */
+  heroImage.classList.remove("hero-flip-in");
+  heroImage.classList.add("hero-flip-out");
+
+  if (heroText) {
+    heroText.style.opacity = "0";
+  }
+
+  /* Change image halfway through the flip */
   setTimeout(() => {
 
-    image.src = heroImages[heroIndex].image;
-    image.alt = "Milgil Cleaning & Fumigation Services";
+    heroIndex = (heroIndex + 1) % heroImages.length;
 
-    text.innerHTML = `
-      <div class="hero-actions">
+    heroImage.src = heroImages[heroIndex].image;
 
-        <a 
-          class="btn btn-primary" 
-          href="#quote"
-          onclick="goToQuote(event)">
-          GET A FREE QUOTE
-        </a>
+    /* Flip the new image into view */
+    heroImage.classList.remove("hero-flip-out");
 
-        <a 
-          class="btn btn-whatsapp" 
-          href="https://wa.me/254725274364?text=Hello%20Milgil%20Cleaning%20%26%20Fumigation%20Services%2C%20I%20would%20like%20to%20get%20a%20free%20quote."
-          target="_blank"
-          rel="noopener noreferrer">
-          💬 WHATSAPP US
-        </a>
+    /*
+      Force browser to recognize the class change
+      so the animation plays every time.
+    */
+    void heroImage.offsetWidth;
 
-      </div>
-    `;
+    heroImage.classList.add("hero-flip-in");
 
-    image.style.opacity = "1";
-    text.style.opacity = "1";
+    if (heroText) {
+      setTimeout(() => {
+        heroText.style.opacity = "1";
+      }, 100);
+    }
 
-  }, 300);
+  }, 150);
 }
 
 
-// GET A FREE QUOTE button
-function goToQuote(event) {
+/*
+============================================================
+CHANGE HERO IMAGE EVERY 30 SECONDS
+============================================================
+*/
+setInterval(changeHeroImage, 2000);
 
-  event.preventDefault();
 
-  const quoteSection = document.getElementById("quote");
-
-  if (quoteSection) {
-
-    quoteSection.scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
-
-  } else {
-
-    console.error("Quote section with id='quote' was not found.");
-
-  }
+/*
+============================================================
+INITIAL IMAGE
+============================================================
+*/
+if (heroImage) {
+  heroImage.src = heroImages[heroIndex].image;
 }
-
-
-// Change image every 5 seconds
-setInterval(() => {
-
-  heroIndex = (heroIndex + 1) % heroImages.length;
-
-  updateHero();
-
-}, 2000);
-
-
-// Load first slide immediately
-updateHero();
-
 </script>
 </body>
 </html>
