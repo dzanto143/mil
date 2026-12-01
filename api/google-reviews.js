@@ -6,31 +6,33 @@
 // FILE:
 // api/google-reviews.js
 //
-// VERCEL ENVIRONMENT VARIABLE REQUIRED:
-//
+// VERCEL ENVIRONMENT VARIABLE:
 // GOOGLE_MAPS_API_KEY
 //
-// NEVER put the Google API key inside index.html.
+// IMPORTANT:
+// Never put GOOGLE_MAPS_API_KEY in index.html.
 //
 // ============================================================
 
 export default async function handler(req, res) {
 
-  // ----------------------------------------------------------
-  // GET ONLY
-  // ----------------------------------------------------------
+  // ==========================================================
+  // ONLY ALLOW GET
+  // ==========================================================
 
   if (req.method !== "GET") {
+
     return res.status(405).json({
       success: false,
       error: "Method not allowed"
     });
+
   }
 
 
-  // ----------------------------------------------------------
-  // GOOGLE API KEY
-  // ----------------------------------------------------------
+  // ==========================================================
+  // GET GOOGLE API KEY
+  // ==========================================================
 
   const API_KEY =
     process.env.GOOGLE_MAPS_API_KEY;
@@ -39,13 +41,16 @@ export default async function handler(req, res) {
   if (!API_KEY) {
 
     console.error(
-      "GOOGLE_MAPS_API_KEY is missing."
+      "GOOGLE_MAPS_API_KEY is missing from Vercel."
     );
 
     return res.status(500).json({
+
       success: false,
+
       error:
         "Google Maps API key is not configured on Vercel."
+
     });
 
   }
@@ -55,36 +60,62 @@ export default async function handler(req, res) {
 
     // ========================================================
     // STEP 1
-    // FIND MILGIL ON GOOGLE
+    // FIND MILGIL BUSINESS
     // ========================================================
 
-    const searchResponse = await fetch(
-      "https://places.googleapis.com/v1/places:searchText",
-      {
-        method: "POST",
+    const searchResponse =
+      await fetch(
+        "https://places.googleapis.com/v1/places:searchText",
+        {
 
-        headers: {
-          "Content-Type": "application/json",
-          "X-Goog-Api-Key": API_KEY,
+          method: "POST",
 
-          "X-Goog-FieldMask":
-            "places.id,places.displayName,places.formattedAddress,places.googleMapsUri"
-        },
+          headers: {
 
-        body: JSON.stringify({
+            "Content-Type":
+              "application/json",
 
-          textQuery:
-            "Milgil Cleaning and Fumigation Services, Kinoo, Nairobi, Kenya",
+            "X-Goog-Api-Key":
+              API_KEY,
 
-          languageCode: "en",
+            "X-Goog-FieldMask":
+              [
+                "places.id",
+                "places.displayName",
+                "places.formattedAddress",
+                "places.googleMapsUri",
+                "places.googleMapsLinks"
+              ].join(",")
 
-          regionCode: "KE"
+          },
 
-        })
+          body:
+            JSON.stringify({
 
-      }
-    );
+              textQuery:
+                "Milgil Cleaning and Fumigation Services, Kinoo, Nairobi, Kenya",
 
+              languageCode:
+                "en",
+
+              regionCode:
+                "KE",
+
+              pageSize:
+                10,
+
+              includePureServiceAreaBusinesses:
+                true
+
+            })
+
+        }
+      );
+
+
+    // ========================================================
+    // CHECK SEARCH RESPONSE
+    // ========================================================
 
     if (!searchResponse.ok) {
 
@@ -92,14 +123,20 @@ export default async function handler(req, res) {
         await searchResponse.text();
 
       console.error(
-        "Google Search Error:",
+        "Google Places Search Error:",
         errorText
       );
 
       return res.status(502).json({
+
         success: false,
+
         error:
-          "Google business search failed."
+          "Google business search failed.",
+
+        details:
+          errorText
+
       });
 
     }
@@ -115,19 +152,26 @@ export default async function handler(req, res) {
         : [];
 
 
+    // ========================================================
+    // NO BUSINESS FOUND
+    // ========================================================
+
     if (!places.length) {
 
       return res.status(404).json({
+
         success: false,
+
         error:
           "Milgil Cleaning & Fumigation Services was not found on Google."
+
       });
 
     }
 
 
     // ========================================================
-    // TRY TO FIND THE EXACT BUSINESS
+    // FIND EXACT BUSINESS
     // ========================================================
 
     const normalizedTarget =
@@ -138,17 +182,47 @@ export default async function handler(req, res) {
       places.find(function (item) {
 
         const name =
-          item?.displayName?.text
-            ?.toLowerCase()
-            ?.trim();
+          String(
+            item?.displayName?.text || ""
+          )
+            .toLowerCase()
+            .trim();
 
-        return name === normalizedTarget;
+        return (
+          name === normalizedTarget
+        );
 
       });
 
 
-    // If exact match isn't found,
-    // use Google's first result.
+    // ========================================================
+    // SECONDARY MATCH
+    // ========================================================
+
+    if (!place) {
+
+      place =
+        places.find(function (item) {
+
+          const name =
+            String(
+              item?.displayName?.text || ""
+            )
+              .toLowerCase();
+
+          return (
+            name.includes("milgil") &&
+            name.includes("fumigation")
+          );
+
+        });
+
+    }
+
+
+    // ========================================================
+    // FALLBACK TO FIRST GOOGLE RESULT
+    // ========================================================
 
     if (!place) {
       place = places[0];
@@ -159,15 +233,28 @@ export default async function handler(req, res) {
       place?.id;
 
 
+    // ========================================================
+    // CHECK PLACE ID
+    // ========================================================
+
     if (!placeId) {
 
       return res.status(404).json({
+
         success: false,
+
         error:
           "Google did not return a Place ID."
+
       });
 
     }
+
+
+    console.log(
+      "Milgil Google Place ID:",
+      placeId
+    );
 
 
     // ========================================================
@@ -184,6 +271,7 @@ export default async function handler(req, res) {
       await fetch(
         detailsUrl,
         {
+
           method: "GET",
 
           headers: {
@@ -212,20 +300,30 @@ export default async function handler(req, res) {
       );
 
 
+    // ========================================================
+    // CHECK DETAILS RESPONSE
+    // ========================================================
+
     if (!detailsResponse.ok) {
 
       const errorText =
         await detailsResponse.text();
 
       console.error(
-        "Google Details Error:",
+        "Google Place Details Error:",
         errorText
       );
 
       return res.status(502).json({
+
         success: false,
+
         error:
-          "Google Place Details request failed."
+          "Google Place Details request failed.",
+
+        details:
+          errorText
+
       });
 
     }
@@ -251,16 +349,20 @@ export default async function handler(req, res) {
       "Nairobi, Kenya";
 
 
-    const businessRating =
-      Number(data?.rating || 0);
+    const rating =
+      Number(
+        data?.rating || 0
+      );
 
 
     const reviewCount =
-      Number(data?.userRatingCount || 0);
+      Number(
+        data?.userRatingCount || 0
+      );
 
 
     // ========================================================
-    // GOOGLE MAPS LINKS
+    // GOOGLE MAPS URL
     // ========================================================
 
     const googleMapsUri =
@@ -275,7 +377,7 @@ export default async function handler(req, res) {
 
 
     // ========================================================
-    // REVIEWS
+    // GOOGLE REVIEWS
     // ========================================================
 
     const rawReviews =
@@ -306,14 +408,18 @@ export default async function handler(req, res) {
             null,
 
           rating:
-            Number(review?.rating || 0),
+            Number(
+              review?.rating || 0
+            ),
 
           text:
             review?.text?.text ||
+            review?.originalText?.text ||
             "",
 
           languageCode:
             review?.text?.languageCode ||
+            review?.originalText?.languageCode ||
             "en",
 
           relativeTime:
@@ -330,7 +436,23 @@ export default async function handler(req, res) {
 
 
     // ========================================================
-    // RESPONSE
+    // SORT REVIEWS
+    //
+    // Highest rated first.
+    // ========================================================
+
+    reviews.sort(function (a, b) {
+
+      return (
+        Number(b.rating || 0) -
+        Number(a.rating || 0)
+      );
+
+    });
+
+
+    // ========================================================
+    // FINAL RESPONSE
     // ========================================================
 
     const result = {
@@ -350,7 +472,7 @@ export default async function handler(req, res) {
           address,
 
         rating:
-          businessRating,
+          rating,
 
         reviewCount:
           reviewCount,
@@ -371,10 +493,6 @@ export default async function handler(req, res) {
 
     // ========================================================
     // CACHE
-    //
-    // Cache for 10 minutes.
-    // Allows Google data to update without making an API
-    // request on every visitor's page load.
     // ========================================================
 
     res.setHeader(
@@ -383,7 +501,13 @@ export default async function handler(req, res) {
     );
 
 
-    return res.status(200).json(result);
+    // ========================================================
+    // RETURN
+    // ========================================================
+
+    return res.status(200).json(
+      result
+    );
 
 
   } catch (error) {
@@ -399,7 +523,11 @@ export default async function handler(req, res) {
       success: false,
 
       error:
-        "Unable to load Google reviews."
+        "Unable to load Google reviews.",
+
+      details:
+        error?.message ||
+        String(error)
 
     });
 
