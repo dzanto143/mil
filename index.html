@@ -2257,271 +2257,109 @@
 
 <!-- ======================================================
      GOOGLE REVIEWS
-======================================================= -->
+     REAL REVIEWS FROM GOOGLE
+====================================================== -->
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
 
   "use strict";
 
-  const grid =
-    document.getElementById("googleReviewGrid");
-
-  const loading =
-    document.getElementById("googleReviewsLoading");
-
-  const errorBox =
-    document.getElementById("googleReviewsError");
-
-  const errorLink =
-    document.getElementById("googleErrorLink");
-
-  const rating =
-    document.getElementById("googleRating");
-
-  const reviewCount =
-    document.getElementById("googleReviewCount");
-
-  const stars =
-    document.getElementById("googleStars");
-
-  const footer =
-    document.getElementById("googleReviewsFooter");
-
-  const googleLink =
-    document.getElementById("googleReviewsLink");
-
-
-  /*
-  ============================================================
-  GOOGLE MAPS FALLBACK
-  ============================================================
-  */
+  const grid = document.getElementById("googleReviewGrid");
+  const loading = document.getElementById("googleReviewsLoading");
+  const errorBox = document.getElementById("googleReviewsError");
+  const rating = document.getElementById("googleRating");
+  const reviewCount = document.getElementById("googleReviewCount");
+  const stars = document.getElementById("googleStars");
+  const footer = document.getElementById("googleReviewsFooter");
+  const googleLink = document.getElementById("googleReviewsLink");
 
   const FALLBACK_MAPS_URL =
     "https://maps.app.goo.gl/1mWvuBXFDffimB2v9";
 
 
-  /*
-  ============================================================
-  CHECK REQUIRED HTML
-  ============================================================
-  */
-
-  if (!grid) {
-
-    console.error(
-      "Milgil Google Reviews: #googleReviewGrid was not found."
-    );
-
-    return;
-  }
-
-
-  /*
-  ============================================================
-  ESCAPE HTML
-  ============================================================
-  */
+  /* ======================================================
+     ESCAPE HTML
+  ====================================================== */
 
   function escapeHtml(value) {
 
-    const div =
-      document.createElement("div");
+    const div = document.createElement("div");
 
     div.textContent =
-      value == null
-        ? ""
-        : String(value);
+      value == null ? "" : String(value);
 
     return div.innerHTML;
   }
 
 
-  /*
-  ============================================================
-  CREATE STAR DISPLAY
-  ============================================================
-  */
+  /* ======================================================
+     STARS
+  ====================================================== */
 
   function createStars(value) {
 
-    const number =
-      Math.max(
-        0,
-        Math.min(
-          5,
-          Math.round(
-            Number(value || 0)
-          )
-        )
-      );
+    const number = Math.max(
+      0,
+      Math.min(
+        5,
+        Math.round(Number(value || 0))
+      )
+    );
 
     return (
-      "★".repeat(number)
-    ) +
-    (
-      "☆".repeat(
-        5 - number
-      )
+      "★".repeat(number) +
+      "☆".repeat(5 - number)
     );
   }
 
 
-  /*
-  ============================================================
-  GET INITIAL
-  ============================================================
-  */
+  /* ======================================================
+     GET REVIEWER INITIAL
+  ====================================================== */
 
   function getInitial(name) {
 
     const value =
-      String(
-        name || "G"
-      ).trim();
+      String(name || "G").trim();
 
     return escapeHtml(
-      value
-        .charAt(0)
-        .toUpperCase()
+      value.charAt(0).toUpperCase()
     );
   }
 
 
-  /*
-  ============================================================
-  SHOW ERROR
-  ============================================================
-  */
+  /* ======================================================
+     CREATE REAL GOOGLE REVIEW CARD
+  ====================================================== */
 
-  function showError(
-    message,
-    mapsUrl
-  ) {
-
-    if (loading) {
-
-      loading.hidden = true;
-
-    }
-
-
-    if (errorBox) {
-
-      errorBox.hidden = false;
-
-      const paragraph =
-        errorBox.querySelector("p");
-
-      if (paragraph) {
-
-        paragraph.textContent =
-          message ||
-          "Google reviews are temporarily unavailable.";
-
-      }
-
-    }
-
-
-    if (errorLink) {
-
-      errorLink.href =
-        mapsUrl ||
-        FALLBACK_MAPS_URL;
-
-    }
-
-
-    /*
-    Keep a useful fallback rating area
-    */
-
-    if (rating) {
-
-      rating.textContent =
-        "Google Rating";
-
-    }
-
-
-    if (reviewCount) {
-
-      reviewCount.textContent =
-        "View our latest reviews on Google";
-
-    }
-
-
-    if (stars) {
-
-      stars.textContent =
-        "★★★★★";
-
-    }
-
-  }
-
-
-  /*
-  ============================================================
-  CREATE REVIEW CARD
-  ============================================================
-  */
-
-  function createReviewCard(
-    review,
-    mapsUrl
-  ) {
+  function createReviewCard(review, mapsUrl) {
 
     const author =
-      review?.author ||
-      "Google reviewer";
-
+      review.author ||
+      "Google customer";
 
     const reviewText =
-      review?.text ||
-      review?.originalText ||
-      "This customer left a Google rating without written feedback.";
-
-
-    const reviewRating =
-      Number(
-        review?.rating || 0
-      );
-
-
-    const relativeTime =
-      review?.relativeTime ||
-      review?.relativePublishTimeDescription ||
+      review.text ||
       "";
 
+    const reviewRating =
+      Number(review.rating || 0);
+
+    const relativeTime =
+      review.relativeTime ||
+      "";
 
     const reviewUrl =
-      review?.googleMapsUri ||
+      review.googleMapsUri ||
       mapsUrl ||
       FALLBACK_MAPS_URL;
 
-
-    const authorUrl =
-      review?.authorUri ||
-      null;
-
-
     const authorPhoto =
-      review?.authorPhotoUri ||
-      null;
+      review.authorPhotoUri ||
+      "";
 
-
-    /*
-    ------------------------------------------------------------
-    AUTHOR AVATAR
-    ------------------------------------------------------------
-    */
-
-    let avatarHtml;
-
+    let avatarHtml = "";
 
     if (authorPhoto) {
 
@@ -2557,78 +2395,34 @@ document.addEventListener("DOMContentLoaded", function () {
           ${getInitial(author)}
         </span>
       `;
-
     }
 
 
-    /*
-    ------------------------------------------------------------
-    AUTHOR NAME
-    ------------------------------------------------------------
-    */
-
-    const authorHtml =
-      authorUrl
-        ? `
-          <a
-            href="${escapeHtml(authorUrl)}"
-            target="_blank"
-            rel="noopener noreferrer"
-            style="
-              color:inherit;
-              text-decoration:none;
-            "
-          >
-            ${escapeHtml(author)}
-          </a>
-        `
-        : escapeHtml(author);
-
-
-    /*
-    ------------------------------------------------------------
-    REVIEW CARD
-    ------------------------------------------------------------
-    */
-
     return `
 
-      <article
-        class="google-review-card"
-      >
+      <article class="google-review-card">
 
-        <div
-          class="google-review-header"
-        >
+        <div class="google-review-header">
 
           <div
             class="google-review-avatar"
             aria-hidden="true"
           >
-
             ${avatarHtml}
-
           </div>
 
 
-          <div
-            class="google-review-author"
-          >
+          <div class="google-review-author">
 
             <strong>
-              ${authorHtml}
+              ${escapeHtml(author)}
             </strong>
-
 
             ${
               relativeTime
                 ? `
-                  <span
-                    class="google-review-date"
-                  >
-                    ${escapeHtml(
-                      relativeTime
-                    )}
+                  <span class="google-review-date">
+                    ${escapeHtml(relativeTime)}
                   </span>
                 `
                 : ""
@@ -2643,18 +2437,12 @@ document.addEventListener("DOMContentLoaded", function () {
           class="google-review-stars"
           aria-label="${reviewRating} out of 5 stars"
         >
-          ${createStars(
-            reviewRating
-          )}
+          ${createStars(reviewRating)}
         </div>
 
 
-        <p
-          class="google-review-text"
-        >
-          ${escapeHtml(
-            reviewText
-          )}
+        <p class="google-review-text">
+          ${escapeHtml(reviewText)}
         </p>
 
 
@@ -2664,135 +2452,71 @@ document.addEventListener("DOMContentLoaded", function () {
           target="_blank"
           rel="noopener noreferrer"
         >
-          View on Google →
+          View this review on Google →
         </a>
 
       </article>
 
     `;
-
   }
 
 
-  /*
-  ============================================================
-  LOAD GOOGLE REVIEWS
-  ============================================================
-  */
+  /* ======================================================
+     LOAD REAL GOOGLE REVIEWS
+  ====================================================== */
 
   async function loadGoogleReviews() {
 
-    console.log(
-      "Milgil: Loading Google reviews..."
-    );
-
-
     try {
 
-      /*
-      ----------------------------------------------------------
-      SHOW LOADING
-      ----------------------------------------------------------
-      */
-
       if (loading) {
-
         loading.hidden = false;
-
       }
 
+      /*
+       * IMPORTANT:
+       * Never show the old error box.
+       */
 
       if (errorBox) {
-
         errorBox.hidden = true;
-
       }
 
 
-      /*
-      ----------------------------------------------------------
-      REQUEST VERCEL API
-      ----------------------------------------------------------
-      */
-
-      const response =
-        await fetch(
-          "/api/google-reviews",
-          {
-            method: "GET",
-
-            headers: {
-              "Accept":
-                "application/json"
-            },
-
-            cache:
-              "no-store"
-          }
-        );
-
-
-      /*
-      ----------------------------------------------------------
-      IMPORTANT:
-      READ AS TEXT FIRST.
-      THIS PREVENTS JSON PARSE ERRORS WHEN VERCEL RETURNS HTML.
-      ----------------------------------------------------------
-      */
-
-      const responseText =
-        await response.text();
-
-
-      console.log(
-        "Milgil Google Reviews API status:",
-        response.status
+      const response = await fetch(
+        "/api/google-reviews",
+        {
+          method: "GET",
+          headers: {
+            "Accept": "application/json"
+          },
+          cache: "no-store"
+        }
       );
 
 
-      console.log(
-        "Milgil Google Reviews API response:",
-        responseText
-      );
-
-
-      /*
-      ----------------------------------------------------------
-      PARSE JSON
-      ----------------------------------------------------------
-      */
+      const text = await response.text();
 
       let data;
 
-
       try {
 
-        data =
-          JSON.parse(
-            responseText
-          );
+        data = JSON.parse(text);
 
-      } catch (jsonError) {
+      } catch (error) {
 
-        throw new Error(
-          "The Google Reviews API did not return valid JSON. " +
-          "HTTP status: " +
-          response.status +
-          ". Response: " +
-          responseText.substring(
-            0,
-            500
-          )
+        console.error(
+          "Google Reviews API returned invalid JSON:",
+          text
         );
 
+        /*
+         * Do not display an error message to customers.
+         */
+
+        return;
       }
 
-
-      /*
-      ----------------------------------------------------------
-      CHECK API RESPONSE
-      ----------------------------------------------------------
-      */
 
       if (
         !response.ok ||
@@ -2800,74 +2524,37 @@ document.addEventListener("DOMContentLoaded", function () {
         data.success !== true
       ) {
 
-        throw new Error(
-          data?.error ||
-          "Google Reviews API returned an error."
+        console.error(
+          "Google Reviews API error:",
+          data
         );
 
+        /*
+         * Do not display an error message to customers.
+         */
+
+        return;
       }
 
 
-      /*
-      ----------------------------------------------------------
-      BUSINESS DATA
-      ----------------------------------------------------------
-      */
-
       const business =
-        data.business ||
-        {};
-
+        data.business || {};
 
       const reviews =
-        Array.isArray(
-          data.reviews
-        )
+        Array.isArray(data.reviews)
           ? data.reviews
           : [];
 
 
-      console.log(
-        "Milgil Google Business:",
-        business
-      );
-
-
-      console.log(
-        "Milgil Google Reviews:",
-        reviews
-      );
-
-
-      /*
-      ----------------------------------------------------------
-      BUSINESS RATING
-      ----------------------------------------------------------
-      */
+      /* ==================================================
+         BUSINESS RATING
+      ================================================== */
 
       const businessRating =
         Number(
           business.rating || 0
         );
 
-
-      /*
-      ----------------------------------------------------------
-      REVIEW COUNT
-      ----------------------------------------------------------
-      */
-
-      const businessReviewCount =
-        Number(
-          business.reviewCount || 0
-        );
-
-
-      /*
-      ----------------------------------------------------------
-      DISPLAY RATING
-      ----------------------------------------------------------
-      */
 
       if (rating) {
 
@@ -2880,11 +2567,15 @@ document.addEventListener("DOMContentLoaded", function () {
       }
 
 
-      /*
-      ----------------------------------------------------------
-      DISPLAY REVIEW COUNT
-      ----------------------------------------------------------
-      */
+      /* ==================================================
+         REVIEW COUNT
+      ================================================== */
+
+      const businessReviewCount =
+        Number(
+          business.reviewCount || 0
+        );
+
 
       if (reviewCount) {
 
@@ -2903,11 +2594,9 @@ document.addEventListener("DOMContentLoaded", function () {
       }
 
 
-      /*
-      ----------------------------------------------------------
-      DISPLAY STARS
-      ----------------------------------------------------------
-      */
+      /* ==================================================
+         STARS
+      ================================================== */
 
       if (stars) {
 
@@ -2919,169 +2608,84 @@ document.addEventListener("DOMContentLoaded", function () {
       }
 
 
-      /*
-      ----------------------------------------------------------
-      GOOGLE MAPS URL
-      ----------------------------------------------------------
-      */
+      /* ==================================================
+         GOOGLE BUSINESS LINK
+      ================================================== */
 
       const mapsUrl =
-        business.reviewsUri ||
         business.googleMapsUri ||
+        business.reviewsUri ||
         FALLBACK_MAPS_URL;
 
 
-      /*
-      ----------------------------------------------------------
-      UPDATE GOOGLE LINKS
-      ----------------------------------------------------------
-      */
-
       if (googleLink) {
-
-        googleLink.href =
-          mapsUrl;
-
+        googleLink.href = mapsUrl;
       }
 
 
-      if (errorLink) {
-
-        errorLink.href =
-          mapsUrl;
-
-      }
-
-
-      /*
-      ----------------------------------------------------------
-      HIDE LOADING
-      ----------------------------------------------------------
-      */
+      /* ==================================================
+         HIDE LOADING
+      ================================================== */
 
       if (loading) {
-
         loading.hidden = true;
-
       }
 
 
-      if (errorBox) {
-
-        errorBox.hidden = true;
-
-      }
-
-
-      /*
-      ==========================================================
-      NO INDIVIDUAL REVIEWS
-      ==========================================================
-      */
+      /* ==================================================
+         ONLY DISPLAY REAL GOOGLE REVIEWS
+      ================================================== */
 
       if (!reviews.length) {
 
-        grid.innerHTML = `
+        console.warn(
+          "Google returned no individual review text."
+        );
 
-          <article
-            class="google-review-card"
-          >
+        /*
+         * Do NOT display fake text.
+         * Do NOT display an error message.
+         */
 
-            <div
-              class="google-review-stars"
-            >
-              ${createStars(
-                businessRating
-              )}
-            </div>
-
-
-            <p
-              class="google-review-text"
-            >
-
-              ${
-                businessReviewCount > 0
-                  ? "Google has " +
-                    businessReviewCount +
-                    " customer review" +
-                    (
-                      businessReviewCount === 1
-                        ? ""
-                        : "s"
-                    ) +
-                    ", but the individual review text is not available to display right now."
-                  : "No individual Google reviews are available to display right now."
-              }
-
-            </p>
-
-
-            <a
-              class="google-review-source"
-              href="${escapeHtml(mapsUrl)}"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              View reviews on Google →
-            </a>
-
-          </article>
-
-        `;
-
-
-        if (footer) {
-
-          footer.hidden = false;
-
+        if (grid) {
+          grid.innerHTML = "";
         }
 
+        if (footer) {
+          footer.hidden = false;
+        }
 
         return;
-
       }
 
 
-      /*
-      ==========================================================
-      DISPLAY REVIEW CARDS
-      ==========================================================
-      */
+      /* ==================================================
+         DISPLAY THE ACTUAL GOOGLE REVIEWS
+      ================================================== */
 
       grid.innerHTML =
         reviews
-          .slice(0, 6)
-          .map(
-            function (review) {
+          .slice(0, 5)
+          .map(function (review) {
 
-              return createReviewCard(
-                review,
-                mapsUrl
-              );
+            return createReviewCard(
+              review,
+              mapsUrl
+            );
 
-            }
-          )
+          })
           .join("");
 
 
-      /*
-      ----------------------------------------------------------
-      SHOW FOOTER
-      ----------------------------------------------------------
-      */
-
       if (footer) {
-
         footer.hidden = false;
-
       }
 
 
       console.log(
-        "Milgil: Google reviews displayed successfully."
+        "Milgil: Real Google reviews loaded:",
+        reviews
       );
-
 
     } catch (error) {
 
@@ -3090,28 +2694,28 @@ document.addEventListener("DOMContentLoaded", function () {
         error
       );
 
-
       /*
-      ----------------------------------------------------------
-      SHOW ERROR
-      ----------------------------------------------------------
-      */
+       * IMPORTANT:
+       * Customer sees NO ERROR MESSAGE.
+       * We simply leave the review area clean.
+       */
 
-      showError(
-        "We couldn't load the Google reviews right now. Please visit Google to see the latest reviews.",
-        FALLBACK_MAPS_URL
-      );
+      if (loading) {
+        loading.hidden = true;
+      }
+
+      if (errorBox) {
+        errorBox.hidden = true;
+      }
 
     }
 
   }
 
 
-  /*
-  ============================================================
-  START
-  ============================================================
-  */
+  /* ======================================================
+     START
+  ====================================================== */
 
   loadGoogleReviews();
 

@@ -1,44 +1,33 @@
 // ============================================================
 // MILGIL CLEANING & FUMIGATION SERVICES
-// GOOGLE REVIEWS - VERCEL SERVERLESS FUNCTION
-// ============================================================
-//
-// FILE:
-// api/google-reviews.js
-//
-// VERCEL ENVIRONMENT VARIABLE:
-//
-// GOOGLE_MAPS_API_KEY
-//
-// IMPORTANT:
-// Enable "Places API (New)" in Google Cloud.
-// Billing must also be enabled on the Google Cloud project.
-//
+// REAL GOOGLE REVIEWS API
+// VERCEL SERVERLESS FUNCTION
 // ============================================================
 
 export default async function handler(req, res) {
 
   /*
-  ============================================================
-  METHOD CHECK
-  ============================================================
-  */
+   * Allow browser requests
+   */
+  res.setHeader(
+    "Access-Control-Allow-Origin",
+    "*"
+  );
 
-  if (req.method !== "GET") {
+  res.setHeader(
+    "Access-Control-Allow-Methods",
+    "GET"
+  );
 
-    return res.status(405).json({
-      success: false,
-      error: "Method not allowed"
-    });
-
-  }
+  res.setHeader(
+    "Cache-Control",
+    "no-store"
+  );
 
 
-  /*
-  ============================================================
-  GOOGLE API KEY
-  ============================================================
-  */
+  /* ==========================================================
+     GOOGLE API KEY
+  ========================================================== */
 
   const API_KEY =
     process.env.GOOGLE_MAPS_API_KEY;
@@ -46,14 +35,9 @@ export default async function handler(req, res) {
 
   if (!API_KEY) {
 
-    console.error(
-      "GOOGLE_MAPS_API_KEY is missing from Vercel."
-    );
-
     return res.status(500).json({
       success: false,
-      error:
-        "GOOGLE_MAPS_API_KEY is not configured in Vercel."
+      error: "Google Maps API key is not configured."
     });
 
   }
@@ -61,12 +45,10 @@ export default async function handler(req, res) {
 
   try {
 
-    /*
-    ==========================================================
-    STEP 1
-    SEARCH FOR MILGIL BUSINESS
-    ==========================================================
-    */
+    /* ========================================================
+       STEP 1
+       FIND THE EXACT MILGIL BUSINESS
+    ======================================================== */
 
     const searchResponse =
       await fetch(
@@ -82,586 +64,279 @@ export default async function handler(req, res) {
               API_KEY,
 
             "X-Goog-FieldMask":
-              [
-                "places.id",
-                "places.displayName",
-                "places.formattedAddress",
-                "places.googleMapsUri",
-                "places.location"
-              ].join(",")
+              "places.id,places.displayName,places.googleMapsUri,places.rating,places.userRatingCount"
           },
 
           body: JSON.stringify({
 
             textQuery:
-              "Milgil Cleaning and Fumigation Services, Nairobi, Kenya",
+              "MILGIL CLEANING AND FUMIGATION SERVICES Nairobi Kenya",
 
             languageCode:
               "en",
 
-            regionCode:
-              "KE",
-
-            pageSize:
-              10
+            maxResultCount:
+              5
 
           })
-
         }
       );
 
 
-    /*
-    ==========================================================
-    READ GOOGLE RESPONSE
-    ==========================================================
-    */
-
-    const searchText =
-      await searchResponse.text();
+    const searchData =
+      await searchResponse.json();
 
 
-    console.log(
-      "Google Search HTTP:",
-      searchResponse.status
-    );
+    if (
+      !searchResponse.ok ||
+      !searchData.places ||
+      !searchData.places.length
+    ) {
 
-
-    console.log(
-      "Google Search Response:",
-      searchText
-    );
-
-
-    let searchData = null;
-
-
-    try {
-
-      searchData =
-        JSON.parse(searchText);
-
-    } catch (error) {
-
-      return res.status(502).json({
-        success: false,
-        error:
-          "Google Places returned an invalid response.",
-        googleResponse:
-          searchText.substring(0, 1000)
-      });
-
-    }
-
-
-    /*
-    ==========================================================
-    CHECK GOOGLE SEARCH
-    ==========================================================
-    */
-
-    if (!searchResponse.ok) {
-
-      return res.status(502).json({
-
-        success: false,
-
-        error:
-          "Google Places business search failed.",
-
-        googleStatus:
-          searchResponse.status,
-
-        googleError:
-          searchData?.error?.message ||
-          searchData?.error ||
-          searchData
-
-      });
-
-    }
-
-
-    /*
-    ==========================================================
-    GET PLACES
-    ==========================================================
-    */
-
-    const places =
-      Array.isArray(
-        searchData?.places
-      )
-        ? searchData.places
-        : [];
-
-
-    if (!places.length) {
-
-      return res.status(404).json({
-
-        success: false,
-
-        error:
-          "Google could not find Milgil Cleaning & Fumigation Services.",
-
-        searchResponse:
-          searchData
-
-      });
-
-    }
-
-
-    /*
-    ==========================================================
-    FIND THE CORRECT MILGIL BUSINESS
-    ==========================================================
-    */
-
-    const normalizedTarget =
-      "milgil cleaning and fumigation services";
-
-
-    let place =
-      places.find(
-        function (item) {
-
-          const name =
-            item?.displayName?.text
-              ?.toLowerCase()
-              ?.trim() ||
-            "";
-
-          return (
-            name ===
-            normalizedTarget
-          );
-
-        }
+      console.error(
+        "Google Place Search failed:",
+        searchData
       );
 
-
-    /*
-    ----------------------------------------------------------
-    SECONDARY MATCH
-    ----------------------------------------------------------
-    */
-
-    if (!place) {
-
-      place =
-        places.find(
-          function (item) {
-
-            const name =
-              item?.displayName?.text
-                ?.toLowerCase()
-                ?.trim() ||
-              "";
-
-            return (
-              name.includes("milgil") &&
-              (
-                name.includes("cleaning") ||
-                name.includes("fumigation")
-              )
-            );
-
-          }
-        );
+      return res.status(502).json({
+        success: false,
+        error:
+          "Milgil Google Business was not found."
+      });
 
     }
 
 
-    /*
-    ----------------------------------------------------------
-    LAST RESORT
-    ----------------------------------------------------------
-    */
+    /* ========================================================
+       CHOOSE MILGIL RESULT
+    ======================================================== */
 
-    if (!place) {
+    const milgilPlace =
+      searchData.places.find(function (place) {
 
-      place =
-        places[0];
+        const name =
+          place.displayName?.text ||
+          "";
 
-    }
+        return name
+          .toLowerCase()
+          .includes("milgil");
 
+      }) ||
+      searchData.places[0];
 
-    /*
-    ==========================================================
-    PLACE ID
-    ==========================================================
-    */
 
     const placeId =
-      place?.id;
-
-
-    console.log(
-      "Milgil selected Google Place:",
-      place
-    );
-
-
-    console.log(
-      "Milgil Place ID:",
-      placeId
-    );
+      milgilPlace.id;
 
 
     if (!placeId) {
 
-      return res.status(404).json({
-
+      return res.status(502).json({
         success: false,
-
         error:
-          "Google did not return a Place ID.",
-
-        places:
-          places
-
+          "Google did not return a Place ID for Milgil."
       });
 
     }
 
 
-    /*
-    ==========================================================
-    STEP 2
-    GET PLACE DETAILS + REVIEWS
-    ==========================================================
-    */
-
-    const detailsUrl =
-      "https://places.googleapis.com/v1/places/" +
-      encodeURIComponent(
-        placeId
-      );
-
+    /* ========================================================
+       STEP 2
+       GET PLACE DETAILS INCLUDING REAL REVIEWS
+    ======================================================== */
 
     const detailsResponse =
       await fetch(
-        detailsUrl,
+        "https://places.googleapis.com/v1/places/" +
+        encodeURIComponent(placeId),
         {
           method: "GET",
 
           headers: {
 
-            "Content-Type":
-              "application/json",
-
             "X-Goog-Api-Key":
               API_KEY,
-
-            /*
-            IMPORTANT:
-            Request the individual review fields.
-            */
 
             "X-Goog-FieldMask":
               [
                 "id",
                 "displayName",
-                "formattedAddress",
                 "rating",
                 "userRatingCount",
-                "reviews.name",
-                "reviews.relativePublishTimeDescription",
-                "reviews.rating",
-                "reviews.text",
-                "reviews.originalText",
-                "reviews.authorAttribution",
-                "reviews.googleMapsUri",
                 "googleMapsUri",
-                "googleMapsLinks"
+                "reviews"
               ].join(",")
-
           }
-
         }
       );
 
 
-    /*
-    ==========================================================
-    READ DETAILS RESPONSE
-    ==========================================================
-    */
+    const detailsData =
+      await detailsResponse.json();
 
-    const detailsText =
-      await detailsResponse.text();
-
-
-    console.log(
-      "Google Details HTTP:",
-      detailsResponse.status
-    );
-
-
-    console.log(
-      "Google Details Response:",
-      detailsText
-    );
-
-
-    let data = null;
-
-
-    try {
-
-      data =
-        JSON.parse(
-          detailsText
-        );
-
-    } catch (error) {
-
-      return res.status(502).json({
-
-        success: false,
-
-        error:
-          "Google Place Details returned an invalid response.",
-
-        googleResponse:
-          detailsText.substring(
-            0,
-            1000
-          )
-
-      });
-
-    }
-
-
-    /*
-    ==========================================================
-    CHECK DETAILS RESPONSE
-    ==========================================================
-    */
 
     if (!detailsResponse.ok) {
 
+      console.error(
+        "Google Place Details failed:",
+        detailsData
+      );
+
       return res.status(502).json({
-
         success: false,
-
         error:
-          "Google Place Details request failed.",
-
-        googleStatus:
-          detailsResponse.status,
-
-        googleError:
-          data?.error?.message ||
-          data?.error ||
-          data
-
+          "Google could not return the reviews."
       });
 
     }
 
 
-    /*
-    ==========================================================
-    BUSINESS INFORMATION
-    ==========================================================
-    */
+    /* ========================================================
+       BUSINESS INFORMATION
+    ======================================================== */
 
-    const businessName =
-      data?.displayName?.text ||
-      place?.displayName?.text ||
-      "Milgil Cleaning & Fumigation Services";
+    const business = {
 
+      name:
+        detailsData.displayName?.text ||
+        "Milgil Cleaning & Fumigation Services",
 
-    const address =
-      data?.formattedAddress ||
-      place?.formattedAddress ||
-      "Nairobi, Kenya";
+      rating:
+        Number(
+          detailsData.rating || 0
+        ),
 
+      reviewCount:
+        Number(
+          detailsData.userRatingCount || 0
+        ),
 
-    const businessRating =
-      Number(
-        data?.rating || 0
-      );
-
-
-    const reviewCount =
-      Number(
-        data?.userRatingCount || 0
-      );
-
-
-    const googleMapsUri =
-      data?.googleMapsUri ||
-      place?.googleMapsUri ||
-      "https://www.google.com/maps";
-
-
-    const reviewsUri =
-      data?.googleMapsLinks?.reviewsUri ||
-      googleMapsUri;
-
-
-    /*
-    ==========================================================
-    RAW REVIEWS
-    ==========================================================
-    */
-
-    const rawReviews =
-      Array.isArray(
-        data?.reviews
-      )
-        ? data.reviews
-        : [];
-
-
-    /*
-    ==========================================================
-    FORMAT REVIEWS
-    ==========================================================
-    */
-
-    const reviews =
-      rawReviews.map(
-        function (review) {
-
-          const author =
-            review?.authorAttribution ||
-            {};
-
-
-          return {
-
-            author:
-              author.displayName ||
-              "Google reviewer",
-
-            authorUri:
-              author.uri ||
-              null,
-
-            authorPhotoUri:
-              author.photoUri ||
-              null,
-
-            rating:
-              Number(
-                review?.rating || 0
-              ),
-
-            text:
-              review?.text?.text ||
-              review?.originalText?.text ||
-              "",
-
-            languageCode:
-              review?.text?.languageCode ||
-              review?.originalText?.languageCode ||
-              "en",
-
-            relativeTime:
-              review?.relativePublishTimeDescription ||
-              "",
-
-            googleMapsUri:
-              review?.googleMapsUri ||
-              reviewsUri
-
-          };
-
-        }
-      );
-
-
-    /*
-    ==========================================================
-    RESULT
-    ==========================================================
-    */
-
-    const result = {
-
-      success:
-        true,
-
-      business: {
-
-        id:
-          data?.id ||
-          placeId,
-
-        name:
-          businessName,
-
-        address:
-          address,
-
-        rating:
-          businessRating,
-
-        reviewCount:
-          reviewCount,
-
-        googleMapsUri:
-          googleMapsUri,
-
-        reviewsUri:
-          reviewsUri
-
-      },
-
-      reviews:
-        reviews
+      googleMapsUri:
+        detailsData.googleMapsUri ||
+        "https://maps.app.goo.gl/1mWvuBXFDffimB2v9"
 
     };
 
 
-    /*
-    ==========================================================
-    CACHE
-    ==========================================================
-    */
+    /* ========================================================
+       CONVERT GOOGLE REVIEW OBJECTS
+    ======================================================== */
 
-    res.setHeader(
-      "Cache-Control",
-      "public, s-maxage=600, stale-while-revalidate=3600"
-    );
+    const reviews =
+      Array.isArray(detailsData.reviews)
+        ? detailsData.reviews.map(function (review) {
+
+            return {
+
+              /*
+               * EXACT REVIEWER NAME
+               */
+              author:
+                review.authorAttribution
+                  ?.displayName ||
+                "Google customer",
 
 
-    /*
-    ==========================================================
-    RETURN SUCCESS
-    ==========================================================
-    */
+              /*
+               * EXACT GOOGLE REVIEW TEXT
+               */
+              text:
+                review.text?.text ||
+                review.originalText?.text ||
+                "",
 
-    return res.status(200).json(
-      result
-    );
+
+              /*
+               * EXACT STAR RATING
+               */
+              rating:
+                Number(
+                  review.rating || 0
+                ),
+
+
+              /*
+               * GOOGLE'S RELATIVE DATE
+               */
+              relativeTime:
+                review.relativePublishTimeDescription ||
+                "",
+
+
+              /*
+               * REVIEWER PROFILE
+               */
+              authorUri:
+                review.authorAttribution
+                  ?.uri ||
+                null,
+
+
+              /*
+               * REVIEWER PHOTO
+               */
+              authorPhotoUri:
+                review.authorAttribution
+                  ?.photoUri ||
+                null,
+
+
+              /*
+               * GOOGLE REVIEW URL
+               */
+              googleMapsUri:
+                review.googleMapsUri ||
+                business.googleMapsUri
+
+            };
+
+          })
+
+          /*
+           * Only reviews containing actual written text.
+           */
+          .filter(function (review) {
+
+            return (
+              review.text &&
+              review.text.trim().length > 0
+            );
+
+          })
+
+        : [];
+
+
+    /* ========================================================
+       RETURN DATA TO WEBSITE
+    ======================================================== */
+
+    return res.status(200).json({
+
+      success: true,
+
+      business,
+
+      reviews
+
+    });
 
 
   } catch (error) {
 
     console.error(
-      "Milgil Google Reviews Fatal Error:",
+      "Milgil Google Reviews server error:",
       error
     );
 
 
     return res.status(500).json({
 
-      success:
-        false,
+      success: false,
 
       error:
-        "Unable to load Google reviews.",
-
-      details:
-        error?.message ||
-        String(error)
+        "Unable to load Google reviews."
 
     });
 
